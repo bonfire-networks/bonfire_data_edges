@@ -51,26 +51,12 @@ defmodule Bonfire.Data.Edges.Edge.Migration do
 
   defp make_edge_table(exprs) do
     quote do
-      require Needle.Migration
+      import Needle.Migration
 
       Needle.Migration.create_mixin_table Bonfire.Data.Edges.Edge do
-        Ecto.Migration.add(
-          :subject_id,
-          Needle.Migration.strong_pointer(),
-          null: false
-        )
-
-        Ecto.Migration.add(
-          :object_id,
-          Needle.Migration.strong_pointer(),
-          null: false
-        )
-
-        Ecto.Migration.add(
-          :table_id,
-          Needle.Migration.strong_pointer(),
-          null: false
-        )
+        add_pointer(:subject_id, :strong, Needle.Pointer, null: false)
+        add_pointer(:object_id, :strong, Needle.Pointer, null: false)
+        add_pointer(:table_id, :strong, Needle.Pointer, null: false)
 
         unquote_splicing(exprs)
       end

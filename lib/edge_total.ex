@@ -36,14 +36,12 @@ defmodule Bonfire.Data.Edges.EdgeTotal.Migration do
 
   defp make_edge_total_table(exprs) do
     quote do
-      require Needle.Migration
+      import Needle.Migration
 
       Needle.Migration.create_mixin_table Bonfire.Data.Edges.EdgeTotal do
         Ecto.Migration.add(:subject_count, :bigint, null: false)
         Ecto.Migration.add(:object_count, :bigint, null: false)
-
-        Ecto.Migration.add(:table_id, Needle.Migration.strong_pointer(), primary_key: true)
-
+        add_pointer(:table_id, :strong, Needle.Pointer, primary_key: true)
         unquote_splicing(exprs)
       end
     end
