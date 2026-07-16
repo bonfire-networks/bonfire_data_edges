@@ -116,13 +116,11 @@ defmodule Bonfire.Data.Edges.EdgeTotal.Migration do
     if (TG_OP = 'INSERT') then
       insert into "#{@table}" values (NEW.subject_id, 1, 0, NEW.table_id)
       on conflict (id, table_id) do update
-        set subject_count = EXCLUDED.subject_count + 1
-        where "#{@table}".id = NEW.subject_id;
+        set subject_count = "#{@table}".subject_count + 1;
 
       insert into "#{@table}" values (NEW.object_id, 0, 1, NEW.table_id)
       on conflict (id, table_id) do update
-        set object_count = EXCLUDED.object_count + 1
-        where "#{@table}".id = NEW.object_id;
+        set object_count = "#{@table}".object_count + 1;
 
     elsif (TG_OP = 'DELETE') then
       update "#{@table}" set subject_count = GREATEST(0, subject_count - 1)
@@ -156,6 +154,9 @@ defmodule Bonfire.Data.Edges.EdgeTotal.Migration do
     Ecto.Migration.execute(@drop_trigger, @drop_trigger)
     Ecto.Migration.execute(@create_trigger, @drop_trigger)
   end
+
+  @doc "The `create or replace function` SQL for the counter trigger, so migrations can re-apply fixes to it without duplicating the SQL."
+  def create_trigger_fun, do: @create_trigger_fun
 
   @doc false
   def migrate_edge_total_view(schema) when is_atom(schema) do
