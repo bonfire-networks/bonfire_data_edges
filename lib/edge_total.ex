@@ -107,6 +107,26 @@ defmodule Bonfire.Data.Edges.EdgeTotal.Migration do
     drop_if_exists(index(@table, [:table_id], opts))
   end
 
+  @count_sort_index "#{@table}_table_id_object_count_sort_index"
+
+  @doc """
+  Index in the order of a like or boost count sort (`desc_nulls_last` on one verb's `object_count`), so a feed that lists only posts with a count can walk it from the most counted and stop at the page limit, instead of sorting every post in the time window.
+  """
+  def add_count_sort_index do
+    concurrently =
+      if System.get_env("DB_MIGRATE_INDEXES_CONCURRENTLY") != "false",
+        do: "CONCURRENTLY",
+        else: ""
+
+    execute(
+      "CREATE INDEX #{concurrently} IF NOT EXISTS #{@count_sort_index} ON #{@table} (table_id, object_count DESC NULLS LAST);"
+    )
+  end
+
+  def drop_count_sort_index do
+    execute("DROP INDEX IF EXISTS #{@count_sort_index};")
+  end
+
   @create_trigger_fun """
   create or replace function "#{@table}_update" ()
   returns trigger
