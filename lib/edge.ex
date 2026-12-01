@@ -129,12 +129,7 @@ defmodule Bonfire.Data.Edges.Edge.Migration do
 
   def migrate_type_unique_index(:up, schema) do
     name = schema.__schema__(:source)
-
-    id =
-      schema.__pointers__(:table_id)
-      |> Needle.ULID.dump()
-      |> elem(1)
-      |> Ecto.UUID.cast!()
+    id = table_uuid(schema)
 
     create_if_not_exists(
       unique_index(@edge_table, [:subject_id, :object_id, :table_id],
@@ -152,5 +147,36 @@ defmodule Bonfire.Data.Edges.Edge.Migration do
         name: "#{@edge_table}_#{name}_unique_index"
       )
     )
+  end
+
+  @doc "Define a unique index if you want at most one edge between a subject and an object across a set of types (eg. one answer out of several). `types` are schemas or table ids. Unlike `migrate_type_unique_index/2`, `table_id` is not part of the index, so an edge of another type in the set clashes."
+  def migrate_one_of_types_unique_index(dir \\ direction(), name, types)
+
+  def migrate_one_of_types_unique_index(:up, name, types) do
+    ids = Enum.map_join(types, ", ", &"'#{table_uuid(&1)}'")
+
+    create_if_not_exists(
+      unique_index(@edge_table, [:subject_id, :object_id],
+        where: "table_id IN (#{ids})",
+        name: "#{@edge_table}_#{name}_unique_index"
+      )
+    )
+  end
+
+  def migrate_one_of_types_unique_index(:down, name, _types) do
+    drop_if_exists(
+      unique_index(@edge_table, [:subject_id, :object_id],
+        name: "#{@edge_table}_#{name}_unique_index"
+      )
+    )
+  end
+
+  defp table_uuid(schema) when is_atom(schema), do: table_uuid(schema.__pointers__(:table_id))
+
+  defp table_uuid(id) when is_binary(id) do
+    id
+    |> Needle.ULID.dump()
+    |> elem(1)
+    |> Ecto.UUID.cast!()
   end
 end
