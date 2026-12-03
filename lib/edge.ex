@@ -3,7 +3,6 @@ defmodule Bonfire.Data.Edges.Edge do
     otp_app: :bonfire_data_edges,
     source: "bonfire_data_edges_edge"
 
-  require Needle.Changesets
   alias Bonfire.Data.Edges.Edge
   alias Ecto.Changeset
   alias Needle.Pointer
