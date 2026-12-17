@@ -93,6 +93,15 @@ defmodule Bonfire.Data.Edges.Edge.Migration do
   def migrate_edge_table_index(:down, opts),
     do: drop_if_exists(index(@edge_table, [:table_id], opts))
 
+  @doc "Index to look up the edges of an object of given kinds (eg. the likes and boosts of a post) in one scan, instead of scanning all the object's edges and filtering by kind. Pass `concurrently: true` (outside a transaction) to build it on a table with rows."
+  def migrate_edge_object_table_index(dir \\ direction(), opts \\ [])
+
+  def migrate_edge_object_table_index(:up, opts),
+    do: create_if_not_exists(index(@edge_table, [:object_id, :table_id], opts))
+
+  def migrate_edge_object_table_index(:down, opts),
+    do: drop_if_exists(index(@edge_table, [:object_id, :table_id], opts))
+
   # migrate_edge/{0,1}
 
   defp me(:up) do
@@ -101,11 +110,13 @@ defmodule Bonfire.Data.Edges.Edge.Migration do
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_subject_index()
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_object_index()
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_table_index()
+      Bonfire.Data.Edges.Edge.Migration.migrate_edge_object_table_index()
     end
   end
 
   defp me(:down) do
     quote do
+      Bonfire.Data.Edges.Edge.Migration.migrate_edge_object_table_index()
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_table_index()
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_object_index()
       Bonfire.Data.Edges.Edge.Migration.migrate_edge_subject_index()
